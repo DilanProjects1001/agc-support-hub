@@ -1,8 +1,14 @@
-# AGC Hub de Automatización
+# AGC Hub de Automatización (Customer Support AI Hub)
 
 Simulador web de un **hub de automatización** que recibe *webhooks entrantes* de canales
 de mensajería (Telegram y WhatsApp) y los registra en un panel de logs. Web autocontenida:
 un solo `index.html`, sin CDNs, sin dependencias y sin internet.
+
+## 🌐 Demo en vivo
+**https://agc-support-hub.pages.dev** (desplegado en Cloudflare Pages)
+
+- 💻 Código: https://github.com/DilanProjects1001/agc-support-hub
+- Consejo: añade `?demo=1` a la URL para poblar 3 eventos de ejemplo con su enrutamiento.
 
 ## ¿Qué es? (en simple)
 Imita el momento en que una empresa recibe un mensaje de un cliente por Telegram o WhatsApp.
