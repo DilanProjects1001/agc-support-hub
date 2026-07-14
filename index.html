@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AGC Hub de Automatización</title>
+<style>
+  /* ===== Paleta ===== */
+  :root {
+    --verde:       #0d9488;   /* teal, distinto al azul del otro proyecto */
+    --verde-osc:   #0f766e;
+    --fondo:       #f1f5f9;
+    --panel:       #ffffff;
+    --borde:       #d8e0ec;
+    --texto:       #1e293b;
+    --texto-suave: #64748b;
+    --log-fondo:   #0f172a;
+    --tg:          #229ed9;   /* color Telegram */
+    --wa:          #25d366;   /* color WhatsApp */
+    --sombra:      0 10px 30px rgba(30, 41, 59, 0.10);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: linear-gradient(160deg, #e6f5f2 0%, #f1f5f9 60%);
+    color: var(--texto);
+    display: flex;
+    justify-content: center;
+    padding: 14px 16px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 880px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Layout de dos columnas: entradas a la izquierda, logs a la derecha */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  @media (max-width: 680px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  /* ===== Cabecera ===== */
+  .header {
+    background: linear-gradient(135deg, var(--verde) 0%, var(--verde-osc) 100%);
+    color: #ffffff;
+    padding: 14px 22px;
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+  }
+  .header h1 { margin: 0 0 3px; font-size: 20px; }
+  .header p  { margin: 0; font-size: 13px; opacity: 0.92; }
+
+  /* ===== Tarjetas ===== */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+    padding: 16px 20px;
+  }
+  .card__title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ===== Formulario ===== */
+  .form-row { margin-bottom: 10px; }
+  .form-row label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--texto);
+  }
+  .form-control {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--texto);
+    background: #f8fafc;
+    border: 1.5px solid var(--borde);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .form-control:focus { border-color: var(--verde); background: #ffffff; }
+  textarea.form-control { resize: vertical; min-height: 58px; }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--verde);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  .btn:hover  { background: var(--verde-osc); }
+  .btn:active { transform: scale(0.99); }
+
+  .btn-row { display: flex; gap: 12px; }
+  .btn-row .btn { flex: 1; }
+  .btn--demo {
+    background: #334155;
+    flex: 0 0 auto;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .btn--demo:hover { background: #1e293b; }
+
+  /* ===== Logs ===== */
+  .logs__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .logs__title { margin: 0; font-size: 16px; font-weight: 700; }
+  .btn-clear {
+    background: transparent;
+    border: 1px solid var(--borde);
+    color: var(--texto-suave);
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .btn-clear:hover { background: #f1f5f9; }
+
+  .logs {
+    background: var(--log-fondo);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    height: 470px;
+    overflow-y: auto;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .logs__empty { color: #64748b; font-style: italic; }
+
+  .log-item {
+    padding: 8px 0;
+    border-bottom: 1px dashed #1e293b;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: #38bdf8; }
+  .log-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 6px;
+  }
+  .badge--telegram { background: var(--tg); }
+  .badge--whatsapp { background: var(--wa); }
+  .log-from { color: #fbbf24; font-weight: 700; }
+  .log-msg  { color: #e2e8f0; }
+
+  /* Etiqueta del agente asignado por el enrutador de intención */
+  .agent-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-left: 6px;
+  }
+  .agent--soporte { background: #dc2626; }   /* rojo */
+  .agent--ventas  { background: #f59e0b; }   /* naranja */
+  .agent--general { background: #64748b; }   /* gris */
+  .log-route { color: #94a3b8; }             /* flecha de enrutamiento */
+
+  /* Línea de respuesta simulada y resultados de envío */
+  .log-sim   { color: #67e8f9; font-style: italic; }   /* cian claro */
+  .log-ok    { color: #4ade80; font-weight: 700; }     /* verde: envío OK */
+  .log-err   { color: #f87171; font-weight: 700; }     /* rojo: envío falló */
+  .log-item--sub { padding-left: 14px; border-bottom: none; padding-top: 2px; }
+
+  /* Scrollbar */
+  .logs::-webkit-scrollbar { width: 8px; }
+  .logs::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+
+  .footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--texto-suave);
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+
+    <!-- Cabecera -->
+    <header class="header">
+      <h1>🔗 AGC Hub de Automatización</h1>
+      <p>Enrutamiento, respuesta simulada y envío a webhook — iteración 3</p>
+    </header>
+
+    <div class="grid">
+     <div class="col">
+    <!-- Formulario: simula un webhook entrante -->
+    <section class="card">
+      <h2 class="card__title">📥 Webhook entrante (simulado)</h2>
+      <form id="form-webhook">
+        <div class="form-row">
+          <label for="canal">Canal</label>
+          <select class="form-control" id="canal">
+            <option value="telegram">Telegram</option>
+            <option value="whatsapp">WhatsApp</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="remitente">Remitente</label>
+          <input class="form-control" id="remitente" type="text"
+                 placeholder="Ej: María López / +52 55 1234 5678" value="María López" />
+        </div>
+        <div class="form-row">
+          <label for="mensaje">Mensaje</label>
+          <textarea class="form-control" id="mensaje"
+                    placeholder="Escribe el mensaje entrante...">Hola, ¿cuál es el estado de mi pedido 12345?</textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-enviar" type="submit">Enviar webhook ➤</button>
+          <button class="btn btn--demo" id="btn-demo" type="button">▶ Modo demo</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Salida: enviar respuesta a un webhook externo -->
+    <section class="card">
+      <h2 class="card__title">📤 Respuesta al webhook (salida)</h2>
+      <div class="form-row">
+        <label for="webhook-url">Webhook URL</label>
+        <input class="form-control" id="webhook-url" type="url"
+               placeholder="https://ejemplo.com/webhook" />
+      </div>
+      <button class="btn" id="btn-responder" type="button">Enviar respuesta de prueba ➤</button>
+    </section>
+     </div><!-- /col -->
+
+    <!-- Sección de logs -->
+    <section class="card logs-card">
+      <div class="logs__head">
+        <h2 class="logs__title">🧾 Logs de eventos</h2>
+        <button class="btn-clear" id="btn-limpiar" type="button">Limpiar</button>
+      </div>
+      <div class="logs" id="logs" aria-live="polite">
+        <span class="logs__empty">Aún no hay eventos. Envía un webhook para verlo aquí.</span>
+      </div>
+    </section>
+    </div><!-- /grid -->
+
+    <div class="footer">
+      Web autocontenida (sin CDNs). Enrutamiento por intención + respuesta simulada + envío a webhook.
+    </div>
+  </main>
+
+<script>
+/* =========================================================================
+   AGC Hub de Automatizacion - iteracion 3
+   Enrutamiento por intencion + respuesta simulada + envio a webhook externo.
+   JavaScript puro, sin librerias ni CDNs. Regla del proyecto: SOLO comillas
+   simples como delimitadores de string (o backticks); cero comillas dobles.
+   El HTML dinamico se construye con la API DOM (className / textContent).
+   ========================================================================= */
+
+const $form     = document.getElementById('form-webhook');
+const $canal    = document.getElementById('canal');
+const $remitente= document.getElementById('remitente');
+const $mensaje  = document.getElementById('mensaje');
+const $logs     = document.getElementById('logs');
+const $limpiar  = document.getElementById('btn-limpiar');
+const $demo     = document.getElementById('btn-demo');
+const $webhookUrl= document.getElementById('webhook-url');
+const $responder = document.getElementById('btn-responder');
+
+const CLAVE_URL = 'agc_webhook_url';
+
+// Ultimo evento clasificado en la sesion (para el envio de prueba).
+let ultimoEvento = null;
+
+// Devuelve la hora actual como DD/MM HH:MM:SS.
+function ahora() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' +
+         p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+// Crea un span con clase y texto (sin usar innerHTML ni comillas dobles).
+function span(clase, texto) {
+  const s = document.createElement('span');
+  s.className = clase;
+  s.textContent = texto;
+  return s;
+}
+
+// Muestra el estado vacio del panel de logs.
+function mostrarVacio() {
+  $logs.textContent = '';
+  $logs.appendChild(span('logs__empty', 'Aún no hay eventos. Envía un webhook para verlo aquí.'));
+}
+
+/* =========================================================================
+   Enrutamiento por intencion (simulado, sin API externa).
+   Clasifica el mensaje en soporte, ventas o consulta-general con palabras
+   clave y devuelve el agente asignado y su clase de color.
+   ========================================================================= */
+const REGLAS_INTENCION = [
+  { categoria: 'soporte', agente: 'Agente Soporte', clase: 'agent--soporte',
+    palabras: ['problema', 'error', 'falla', 'fallo', 'ayuda', 'no funciona', 'roto'] },
+  { categoria: 'ventas', agente: 'Agente Ventas', clase: 'agent--ventas',
+    palabras: ['comprar', 'precio', 'cotizar', 'cotizacion', 'presupuesto', 'cuanto cuesta', 'plan'] }
+];
+
+// Respuestas automaticas por categoria de agente.
+const RESPUESTAS = {
+  'soporte': 'Estimado usuario, hemos escalado su problema al equipo técnico. Le responderemos en breve.',
+  'ventas': 'Gracias por su interés. Un asesor de ventas le contactará con los detalles del plan.',
+  'consulta-general': 'Hemos recibido su consulta. Un agente general le atenderá pronto.'
+};
+function respuestaPara(categoria) {
+  return RESPUESTAS[categoria] || RESPUESTAS['consulta-general'];
+}
+
+// Normaliza (minusculas, sin acentos) para comparar palabras clave.
+function normalizar(txt) {
+  return txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+function clasificarIntencion(mensaje) {
+  const t = normalizar(mensaje);
+  for (const regla of REGLAS_INTENCION) {
+    if (regla.palabras.some(palabra => t.includes(normalizar(palabra)))) {
+      return regla;
+    }
+  }
+  // Por defecto: consulta general.
+  return { categoria: 'consulta-general', agente: 'Agente General', clase: 'agent--general', palabras: [] };
+}
+
+// Agrega una linea simple al log (para resultados de envio o mensajes de sistema).
+function agregarLineaSimple(clase, texto) {
+  const vacio = $logs.querySelector('.logs__empty');
+  if (vacio) vacio.remove();
+  const item = document.createElement('div');
+  item.className = 'log-item log-item--sub';
+  item.appendChild(span('log-time', '[' + ahora() + '] '));
+  item.appendChild(span(clase, texto));
+  $logs.appendChild(item);
+  $logs.scrollTop = $logs.scrollHeight;
+}
+
+// Registra un evento entrante: lo clasifica, lo muestra y genera respuesta simulada.
+function registrarEvento(canal, remitente, mensaje) {
+  const vacio = $logs.querySelector('.logs__empty');
+  if (vacio) vacio.remove();
+
+  const badgeClase = canal === 'whatsapp' ? 'badge--whatsapp' : 'badge--telegram';
+  const badgeTxt   = canal === 'whatsapp' ? 'WhatsApp' : 'Telegram';
+  const ruta       = clasificarIntencion(mensaje);
+  const respuesta  = respuestaPara(ruta.categoria);
+
+  // Linea principal del evento entrante con el agente asignado.
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.appendChild(span('log-time', '[' + ahora() + '] '));
+  item.appendChild(span('log-badge ' + badgeClase, badgeTxt));
+  item.appendChild(span('log-from', ' ' + remitente + ':'));
+  item.appendChild(span('log-msg', ' ' + mensaje));
+  item.appendChild(span('log-route', ' → '));
+  item.appendChild(span('agent-badge ' + ruta.clase, ruta.agente));
+  $logs.appendChild(item);
+
+  // Sub-linea con la respuesta simulada (no se envia, solo se muestra).
+  const sub = document.createElement('div');
+  sub.className = 'log-item log-item--sub';
+  sub.appendChild(span('log-sim', '[Simulación] Respuesta de ' + ruta.agente + ': ' + respuesta));
+  $logs.appendChild(sub);
+  $logs.scrollTop = $logs.scrollHeight;
+
+  // Recuerda el ultimo evento para el envio de prueba.
+  ultimoEvento = {
+    intencion: ruta.categoria,
+    mensaje_original: mensaje,
+    respuesta: respuesta,
+    agente: ruta.agente
+  };
+  return ruta;
+}
+
+// Manejo del envio del formulario (no recarga la pagina).
+$form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const canal     = $canal.value;
+  const remitente = $remitente.value.trim() || 'Anónimo';
+  const mensaje   = $mensaje.value.trim();
+  if (!mensaje) { $mensaje.focus(); return; }
+  registrarEvento(canal, remitente, mensaje);
+});
+
+// Boton limpiar: vacia los logs.
+$limpiar.addEventListener('click', mostrarVacio);
+
+/* =========================================================================
+   Webhook URL: se guarda en localStorage y se usa para el envio de prueba.
+   ========================================================================= */
+try {
+  const guardada = localStorage.getItem(CLAVE_URL);
+  if (guardada) $webhookUrl.value = guardada;
+} catch (e) { /* localStorage puede no estar disponible en algunos contextos */ }
+
+$webhookUrl.addEventListener('input', () => {
+  try { localStorage.setItem(CLAVE_URL, $webhookUrl.value.trim()); } catch (e) {}
+});
+
+// Envia una respuesta de prueba (POST JSON) al webhook configurado.
+async function enviarRespuestaPrueba() {
+  const url = $webhookUrl.value.trim();
+  if (!url) {
+    alert('Configura primero una Webhook URL antes de enviar la respuesta de prueba.');
+    return;
+  }
+
+  // Usa el ultimo evento clasificado o crea uno de ejemplo si no hay.
+  let evento = ultimoEvento;
+  if (!evento) {
+    const ej = EJEMPLOS_DEMO[0];
+    const ruta = clasificarIntencion(ej.mensaje);
+    evento = {
+      intencion: ruta.categoria,
+      mensaje_original: ej.mensaje,
+      respuesta: respuestaPara(ruta.categoria),
+      agente: ruta.agente
+    };
+    registrarEvento(ej.canal, ej.remitente, ej.mensaje);
+  }
+
+  const payload = {
+    intencion: evento.intencion,
+    mensaje_original: evento.mensaje_original,
+    respuesta: evento.respuesta,
+    agente: evento.agente
+  };
+
+  agregarLineaSimple('log-sim', 'Enviando POST a ' + url + ' ...');
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    agregarLineaSimple('log-ok', 'Envío OK (HTTP ' + resp.status + ') → ' + evento.agente);
+  } catch (err) {
+    agregarLineaSimple('log-err', 'Envío falló: ' + err.message);
+  }
+}
+$responder.addEventListener('click', enviarRespuestaPrueba);
+
+// Mensajes de ejemplo (uno por cada categoria de enrutamiento).
+const EJEMPLOS_DEMO = [
+  { canal: 'telegram', remitente: 'María López',      mensaje: 'Tengo un problema con la app, me da un error al pagar' },
+  { canal: 'whatsapp', remitente: '+52 55 1234 5678', mensaje: 'Hola, quiero comprar el plan anual, ¿cuál es el precio?' },
+  { canal: 'telegram', remitente: 'Carlos Méndez',    mensaje: '¿Cuál es su horario de atención los sábados?' }
+];
+
+// Boton Modo demo: envia los 3 mensajes de ejemplo para mostrar el enrutamiento.
+function correrDemo() {
+  EJEMPLOS_DEMO.forEach(ej => registrarEvento(ej.canal, ej.remitente, ej.mensaje));
+}
+$demo.addEventListener('click', correrDemo);
+
+// Modo demo automatico para capturas (?demo=1).
+if (new URLSearchParams(location.search).get('demo') === '1') {
+  correrDemo();
+}
+</script>
+</body>
+</html>
